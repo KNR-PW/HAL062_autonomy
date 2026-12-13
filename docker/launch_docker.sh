@@ -12,6 +12,12 @@ CONTAINER_WS="/workspaces"
 ISAAC_ROS_WS="${ISAAC_ROS_WS:-$HOME/workspaces/isaac_ros-dev}"
 
 xhost +local:docker
+GPU_ENV=(
+    -e __NV_PRIME_RENDER_OFFLOAD=1
+    -e __GLX_VENDOR_LIBRARY_NAME=nvidia
+    -e __VK_LAYER_NV_optimus=NVIDIA_only
+    -e __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json
+)
 
 if [ -n "$(docker ps -q -f name="^${CONTAINER_NAME}$")" ]; then
     echo "Attaching to running container: ${CONTAINER_NAME}"
@@ -19,6 +25,7 @@ if [ -n "$(docker ps -q -f name="^${CONTAINER_NAME}$")" ]; then
         -u "${CONTAINER_USER}" \
         -w "${CONTAINER_WS}" \
         -e DISPLAY -e TERM=xterm-256color -e RCUTILS_COLORIZED_OUTPUT=1 \
+        "${GPU_ENV[@]}" \
         "${CONTAINER_NAME}" bash
 else
     if [ -n "$(docker ps -aq -f name="^${CONTAINER_NAME}$")" ]; then
@@ -34,6 +41,7 @@ else
         --privileged --network host --ipc host \
         -e NVIDIA_VISIBLE_DEVICES=all \
         -e NVIDIA_DRIVER_CAPABILITIES=all \
+        "${GPU_ENV[@]}" \
         -e DISPLAY -e ROS_DOMAIN_ID \
         -e TERM=xterm-256color -e RCUTILS_COLORIZED_OUTPUT=1 \
         -e USERNAME="${CONTAINER_USER}" \
