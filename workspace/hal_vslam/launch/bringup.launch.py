@@ -16,8 +16,10 @@ USAGE (inside the container, after colcon build + source):
 SIMULATION (simulation:=true):
 - zed.launch.py is not started: hal_simulation publishes the same /<camera_name>/zed_node/... topics and the
   ZED frames come from hal_description (simulation:=true, incl. <camera_name>_imu_link).
-- cuVSLAM runs in its own container (standalone:=true, there is no ZED container), use_sim_time everywhere,
-  no stop-gap base_footprint -> camera TF (the URDF provides it).
+- cuVSLAM and anti_teleport_node are not started (visual_slam.launch.py cuvslam:=false): mock_vio, started by
+  hal_simulation/simulation.launch.py, publishes TF map -> odom -> base_footprint and
+  /visual_slam/tracking/odometry from the Gazebo ground-truth pose. odom_manager still runs.
+- use_sim_time everywhere, no stop-gap base_footprint -> camera TF (the URDF provides it).
 
 ADDITIONAL:
 - Close ZED Studio on the host first.
@@ -61,6 +63,8 @@ def generate_launch_description():
                           'publish_base_to_camera_tf': PythonExpression(
                               ["'false' if "] + in_sim
                               + [" else '", LaunchConfiguration('publish_base_to_camera_tf'), "'"]),
+                          # simulation: no cuVSLAM, mock_vio (hal_simulation) provides TF + odometry
+                          'cuvslam': PythonExpression(["'false' if "] + in_sim + [" else 'true'"]),
                           'enable_anti_teleport': LaunchConfiguration('enable_anti_teleport'),
                           'enable_odom_manager': LaunchConfiguration('enable_odom_manager')}.items())
 

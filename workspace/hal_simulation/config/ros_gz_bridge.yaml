@@ -10,6 +10,13 @@
   gz_type_name: "gz.msgs.Model"
   direction: GZ_TO_ROS
 
+# Ground-truth pose of the rover (OdometryPublisher in hal_description gazebo_plugins.xacro) -> mock_vio
+- ros_topic_name: "/sim/ground_truth/odometry"
+  gz_topic_name: "/sim/ground_truth/odometry"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
+
 - ros_topic_name: "/mux/cmd_vel"
   gz_topic_name: "/mux/cmd_vel"
   ros_type_name: "geometry_msgs/msg/Twist"

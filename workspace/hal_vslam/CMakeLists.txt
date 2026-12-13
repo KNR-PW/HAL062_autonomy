@@ -8,9 +8,9 @@ find_package(rclcpp_components REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(tf2_ros REQUIRED)
 find_package(isaac_ros_visual_slam_interfaces REQUIRED)
-# nvblox is not part of the base image yet (Isaac ROS 5.0 image built with keys zed+cuvslam only).
-# Until it is added to the Dockerfile, build the nvblox-dependent component only when nvblox_msgs is present.
 find_package(nvblox_msgs QUIET)
 
 # Build component library (requires nvblox_msgs)
@@ -38,7 +38,6 @@ else()
   message(WARNING "hal_vslam: nvblox_msgs not found - skipping mesh_to_pointcloud component (nvblox not installed in this image yet)")
 endif()
 
-# odom_manager node (SLAM -> OdomManager -> NAV2 passthrough with switch)
 add_executable(odom_manager src/odom_manager.cpp)
 target_compile_features(odom_manager PRIVATE cxx_std_17)
 ament_target_dependencies(odom_manager
@@ -48,9 +47,35 @@ ament_target_dependencies(odom_manager
   isaac_ros_visual_slam_interfaces
 )
 
-# Install
+
+add_library(mock_vio_component SHARED src/mock_vio.cpp)
+target_compile_features(mock_vio_component PRIVATE cxx_std_17)
+target_include_directories(mock_vio_component PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
+)
+target_link_libraries(mock_vio_component
+  rclcpp::rclcpp
+  rclcpp_components::component
+  ${nav_msgs_TARGETS}
+  ${geometry_msgs_TARGETS}
+  tf2_ros::tf2_ros
+)
+rclcpp_components_register_node(mock_vio_component
+  PLUGIN "hal_vslam::MockVIO"
+  EXECUTABLE mock_vio
+)
+
 install(TARGETS odom_manager
   DESTINATION lib/${PROJECT_NAME}
+)
+install(TARGETS mock_vio_component
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin
+)
+install(DIRECTORY include/
+  DESTINATION include
 )
 install(DIRECTORY launch config
   DESTINATION share/${PROJECT_NAME})

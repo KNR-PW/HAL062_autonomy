@@ -137,6 +137,12 @@ def generate_launch_description():
             'rviz', default_value='false',
             description='Start RViz (hal_description/rviz/description.rviz) with the robot',
         ),
+        DeclareLaunchArgument(
+            'mock_vio', default_value='true',
+            description='Start hal_vslam mock_vio: TF map->odom->base_footprint and '
+                        '/visual_slam/tracking/odometry from the Gazebo ground-truth pose '
+                        '(stand-in for cuVSLAM)',
+        ),
 
         OpaqueFunction(function=launch_gazebo),
 
@@ -158,6 +164,17 @@ def generate_launch_description():
             arguments=['/mux/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist'],
             remappings=[('/mux/cmd_vel', '/cmd_vel')],
             condition=IfCondition(LaunchConfiguration('relay_cmd_vel')),
+            output='screen',
+        ),
+
+        # cuVSLAM stand-in: ground-truth pose (/sim/ground_truth/odometry from the bridge) ->
+        # TF map->odom (static identity), odom->base_footprint + /visual_slam/tracking/odometry
+        Node(
+            package='hal_vslam',
+            executable='mock_vio',
+            name='mock_vio',
+            parameters=[{'use_sim_time': True}],
+            condition=IfCondition(LaunchConfiguration('mock_vio')),
             output='screen',
         ),
     ])

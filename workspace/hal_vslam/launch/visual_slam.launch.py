@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 import launch
 from launch.actions import DeclareLaunchArgument
-from launch.conditions import IfCondition, UnlessCondition
+from launch.conditions import IfCondition
 from launch_ros.actions import ComposableNodeContainer, LoadComposableNodes, Node
 from launch_ros.descriptions import ComposableNode
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 
 """
 INFO:
@@ -40,13 +40,26 @@ ADDITIONAL:
 
 
 """SIMULATION: hal_simulation publishes the same ZED topics/frames from Gazebo. There is no ZED container
-then, so run with standalone:=true use_sim_time:=true (bringup.launch.py simulation:=true does it)."""
+then, so run with standalone:=true use_sim_time:=true. bringup.launch.py simulation:=true also sets
+cuvslam:=false: hal_simulation's mock_vio publishes map->odom->base_footprint and
+/visual_slam/tracking/odometry from the Gazebo ground-truth pose instead of cuVSLAM."""
+
+
+def _all(*flags):
+    """Condition true when every launch flag ('true'/'false' substitution) is true."""
+    expr = []
+    for flag in flags:
+        expr += [' and ' if expr else '', "'", flag, "'.lower() == 'true'"]
+    return IfCondition(PythonExpression(expr))
 
 
 def generate_launch_description():
 
     camera_name = LaunchConfiguration('camera_name')
     use_sim_time = LaunchConfiguration('use_sim_time')
+    cuvslam = LaunchConfiguration('cuvslam')
+    standalone = LaunchConfiguration('standalone')
+    not_standalone = PythonExpression(["'", standalone, "'.lower() != 'true'"])
     zed_topics = ['/', camera_name, '/zed_node/']
 
     """ISAAC_ROS_VISUAL_SLAM  <1>"""
@@ -90,7 +103,7 @@ def generate_launch_description():
     load_into_zed_container = LoadComposableNodes(
         target_container=['/', camera_name, '/', LaunchConfiguration('zed_container_name')],
         composable_node_descriptions=[visual_slam_node],
-        condition=UnlessCondition(LaunchConfiguration('standalone'))
+        condition=_all(cuvslam, not_standalone)
     )
 
     """ISAAC_ROS_VISUAL_SLAM  <2b> standalone:=true -> own container (old behaviour)"""
@@ -100,7 +113,7 @@ def generate_launch_description():
         package='rclcpp_components',
         executable='component_container',
         composable_node_descriptions=[visual_slam_node],
-        condition=IfCondition(LaunchConfiguration('standalone')),
+        condition=_all(cuvslam, standalone),
         output='screen'
     )
 
@@ -125,7 +138,7 @@ def generate_launch_description():
         executable='anti_teleport_node.py',
         name='anti_teleport_node',
         parameters=[{'use_sim_time': use_sim_time}],
-        condition=IfCondition(LaunchConfiguration('enable_anti_teleport')),
+        condition=_all(cuvslam, LaunchConfiguration('enable_anti_teleport')),
         output='screen'
     )
 
@@ -149,6 +162,12 @@ def generate_launch_description():
             'use_sim_time',
             default_value='false',
             description='Use the /clock of the simulation (hal_simulation) for all nodes of this launch'
+        ),
+        DeclareLaunchArgument(
+            'cuvslam',
+            default_value='true',
+            description='Start cuVSLAM (and anti_teleport_node, its watchdog). false in simulation: '
+                        'hal_simulation mock_vio publishes the TF/odometry instead'
         ),
         DeclareLaunchArgument(
             'standalone',

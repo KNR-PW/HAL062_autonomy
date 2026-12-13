@@ -9,28 +9,23 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
-  <!-- C++ nodes: mesh_to_pointcloud (component), odom_manager -->
   <depend>rclcpp</depend>
   <depend>rclcpp_components</depend>
   <depend>sensor_msgs</depend>
   <depend>nav_msgs</depend>
   <depend>std_srvs</depend>
   <depend>isaac_ros_visual_slam_interfaces</depend>
-  <!-- nvblox_msgs is optional at build time until nvblox is in the image (see CMakeLists.txt) -->
+  <depend>geometry_msgs</depend>
+  <depend>tf2_ros</depend>
   <depend>nvblox_msgs</depend>
 
-  <!-- Python node: anti_teleport_node.py -->
   <exec_depend>rclpy</exec_depend>
-  <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>tf2_ros_py</exec_depend>
   <exec_depend>hal_interfaces</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>python3-scipy</exec_depend>
-
-  <!-- Launch files -->
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
-  <exec_depend>tf2_ros</exec_depend>
   <exec_depend>isaac_ros_cuvslam</exec_depend>
   <exec_depend>zed_wrapper</exec_depend>
   <exec_depend>isaac_ros_launch_utils</exec_depend>
