@@ -49,7 +49,7 @@
       <right_joint>wheel_rf</right_joint>
       <wheel_separation>1.2</wheel_separation>
       <wheel_radius>0.15</wheel_radius>
-      <topic>/mux/cmd_vel</topic>
+      <topic>/cmd_vel</topic>
     </plugin>
   </gazebo>
 

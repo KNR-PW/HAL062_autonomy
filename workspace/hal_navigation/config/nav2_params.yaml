@@ -181,8 +181,6 @@ controller_server:
     enable_stamped_cmd_vel: False   # wheel_mux subscribes geometry_msgs/Twist on /cmd_vel
     # Odometry for the DWB velocity window (old config left the default 'odom', which nothing publishes).
     odom_topic: /visual_slam/tracking/odometry
-    # use_realtime_priority needs CAP_SYS_NICE (launch_docker.sh runs --privileged). Without it the
-    # controller thread dies silently and FollowPath never produces cmd_vel.
     controller_frequency: 20.0  # cmd vel hz
     min_x_velocity_threshold: 0.001
     min_y_velocity_threshold: 0.5
@@ -191,7 +189,10 @@ controller_server:
     progress_checker_plugin: "progress_checker"
     goal_checker_plugins: ["general_goal_checker"]
     controller_plugins: ["FollowPath"]
-    use_realtime_priority: true
+    # use_realtime_priority (SCHED_FIFO) needs RLIMIT_RTPRIO for the non-root container user;
+    # --privileged does not give it (see the comment in docker/launch_docker.sh). Without it the
+    # FollowPath thread never starts: "[follow_path] [ActionServer] Aborting handle. error_code:0".
+    use_realtime_priority: false
 
 
     progress_checker:

@@ -142,16 +142,6 @@ def generate_launch_description():
         output='screen'
     )
 
-    "SLAM -> OdomManager -> NAV2 passthrough with /odom_manager/switch"
-    odom_manager_node = Node(
-        package='hal_vslam',
-        executable='odom_manager',
-        name='odom_manager',
-        parameters=[{'use_sim_time': use_sim_time}],
-        condition=IfCondition(LaunchConfiguration('enable_odom_manager')),
-        output='screen'
-    )
-
     return launch.LaunchDescription([
         DeclareLaunchArgument(
             'camera_name',
@@ -202,14 +192,8 @@ def generate_launch_description():
             default_value='true',
             description='Start anti_teleport_node watchdog'
         ),
-        DeclareLaunchArgument(
-            'enable_odom_manager',
-            default_value='true',
-            description='Start odom_manager node'
-        ),
         base_to_camera_tf,
         anti_teleport_node,
-        odom_manager_node,
         load_into_zed_container,
         visual_slam_launch_container
     ])

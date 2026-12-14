@@ -27,7 +27,7 @@ install(DIRECTORY worlds models launch config
   DESTINATION share/${PROJECT_NAME}
 )
 
-# GZ_SIM_RESOURCE_PATH += share/hal_simulation/models  ->  <uri>model://mars_map</uri> works
+# GZ_SIM_RESOURCE_PATH += share/hal_simulation/models  ->  model://<name> works (e.g. the terrain picked by world.name in config/simulation.yaml)
 ament_environment_hooks("${CMAKE_CURRENT_SOURCE_DIR}/hooks/${PROJECT_NAME}.dsv")
 
 ament_package()

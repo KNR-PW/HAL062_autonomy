@@ -1,15 +1,14 @@
 <?xml version="1.0" ?>
-<!-- Processed with xacro by simulation.launch.py: values from config/simulation.yaml (section "world"),
-     passed as the xacro arg sim_config. Every value has a default here. -->
 <sdf version="1.9" xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:arg name="sim_config" default=""/>
   <xacro:property name="sim_cfg" value="${xacro.load_yaml('$(arg sim_config)') if '$(arg sim_config)' else dict()}"/>
   <xacro:property name="world_cfg" value="${sim_cfg.get('world', dict())}"/>
+  <xacro:property name="world_name" value="${world_cfg.get('name', 'mars_map')}"/>
   <xacro:property name="origin" value="${world_cfg.get('origin', dict())}"/>
   <xacro:property name="mag" value="${world_cfg.get('magnetic_field', [6e-06, 2.3e-05, -4.2e-05])}"/>
   <xacro:property name="grav" value="${world_cfg.get('gravity', [0.0, 0.0, -9.8])}"/>
 
-  <world name="mars">
+  <world name="${world_name}">
 
     <physics name="1ms" type="dart">
       <max_step_size>0.001</max_step_size>
@@ -31,9 +30,6 @@
     <plugin filename="gz-sim-imu-system"
             name="gz::sim::systems::Imu">
     </plugin>
-    <!-- With <spherical_coordinates> the field comes from the WMM table for the origin lat/lon
-         (not from <magnetic_field>). Defaults would be Gauss + NED; ROS (sensor_msgs/MagneticField,
-         ZED wrapper) uses Tesla + ENU/body frame. -->
     <plugin filename="gz-sim-magnetometer-system"
             name="gz::sim::systems::Magnetometer">
       <use_units_gauss>false</use_units_gauss>
@@ -93,7 +89,7 @@
 
     <include>
       <static>true</static>
-      <uri>model://mars_map</uri>
+      <uri>model://${world_name}</uri>
       <pose>0 0 0 0 0 0</pose>
     </include>
 

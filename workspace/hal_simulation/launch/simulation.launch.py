@@ -86,8 +86,9 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'world',
             default_value=PathJoinSubstitution(
-                [FindPackageShare('hal_simulation'), 'worlds', 'mars.sdf.xacro']),
-            description='Path to the world .sdf file (*.sdf.xacro is expanded with sim_config)',
+                [FindPackageShare('hal_simulation'), 'worlds', 'common_world.sdf.xacro']),
+            description='Path to the world .sdf file (*.sdf.xacro is expanded with sim_config); '
+                        'the terrain of the default world is chosen by world.name in sim_config',
         ),
         DeclareLaunchArgument(
             'sim_config',
@@ -130,10 +131,6 @@ def generate_launch_description():
         DeclareLaunchArgument('yaw', default_value='0.0',
                               description='Spawn orientation yaw [rad]'),
         DeclareLaunchArgument(
-            'relay_cmd_vel', default_value='false',
-            description='Drive the robot also from /cmd_vel (Nav2), bypassing wheel_mux',
-        ),
-        DeclareLaunchArgument(
             'rviz', default_value='false',
             description='Start RViz (hal_description/rviz/description.rviz) with the robot',
         ),
@@ -152,18 +149,6 @@ def generate_launch_description():
             executable='parameter_bridge',
             name='ros_gz_bridge',
             parameters=[{'config_file': LaunchConfiguration('bridge_config')}],
-            output='screen',
-        ),
-
-        # Optional: Nav2 /cmd_vel straight to the drive (gz /mux/cmd_vel). On the rover the
-        # hal_communication wheel_mux does this; it is not part of the simulation.
-        Node(
-            package='ros_gz_bridge',
-            executable='parameter_bridge',
-            name='cmd_vel_bridge',
-            arguments=['/mux/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist'],
-            remappings=[('/mux/cmd_vel', '/cmd_vel')],
-            condition=IfCondition(LaunchConfiguration('relay_cmd_vel')),
             output='screen',
         ),
 

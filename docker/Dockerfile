@@ -26,11 +26,11 @@ RUN apt-get update -y && apt-get install -y \
 # nvblox (for hal_vslam nvblox.launch.py + mesh_to_pointcloud), launch utils, ZED launch fragments, foxglove.
 # Deliberately NOT ros-lyrical-isaac-ros-nvblox / nvblox-examples-bringup: they pull detectnet/peoplenet/Triton (GBs).
 RUN apt-get update -y && apt-get install -y \
-    ros-lyrical-nvblox-ros \
-    ros-lyrical-nvblox-msgs \
-    ros-lyrical-nvblox-ros-python-utils \
-    ros-lyrical-nvblox-rviz-plugin \
-    ros-lyrical-nvblox-nav2 \
+    # ros-lyrical-nvblox-ros \
+    # ros-lyrical-nvblox-msgs \
+    # ros-lyrical-nvblox-ros-python-utils \
+    # ros-lyrical-nvblox-rviz-plugin \
+    # ros-lyrical-nvblox-nav2 \
     ros-lyrical-isaac-ros-launch-utils \
     ros-lyrical-isaac-ros-zed \
     ros-lyrical-foxglove-bridge \
@@ -70,16 +70,20 @@ ENV HAL062_WS=/workspaces
 WORKDIR ${HAL062_WS}
 COPY ./workspace ${HAL062_WS}/src
 
-# Shell setup for every user (ROS itself is already sourced in /etc/bash.bashrc by the base image)
 RUN echo 'export RCUTILS_COLORIZED_OUTPUT=1' >> /etc/bash.bashrc \
     && echo '[ -f "${HAL062_WS}/install/setup.bash" ] && source "${HAL062_WS}/install/setup.bash"' >> /etc/bash.bashrc
-# Nav2 1.5 for hal_navigation (the base image only has nav2_costmap_2d/msgs/util as nvblox deps).
-# Not ros-lyrical-nav2-bringup: it pulls ros_gz_sim + slam_toolbox + TB3/TB4 sims and its launch starts
-# servers we do not configure (docs/NAV2_DESCRIPTION_PORT_PLAN.md §8.1-8.2).
+
 RUN apt-get update -y && apt-get install -y \
     ros-lyrical-navigation2 \
     && rm -rf /var/lib/apt/lists/*
 
+# Align all ros-lyrical-* packages to one buildfarm sync. The Isaac ROS base image has an older sync of the
+# ROS core (std_msgs, builtin_interfaces, rosidl_*); packages installed above come from the current one and
+# need symbols the old core lacks (e.g. "undefined symbol: has_buffer_fields_builtin_interfaces__msg__Duration").
+RUN apt-get update -y \
+    && ROS_UPGRADABLE="$(apt list --upgradable 2>/dev/null | grep -o '^ros-lyrical-[^/]*' || true)" \
+    && if [ -n "${ROS_UPGRADABLE}" ]; then apt-get install -y --only-upgrade ${ROS_UPGRADABLE}; fi \
+    && rm -rf /var/lib/apt/lists/*
     
 COPY ./docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh

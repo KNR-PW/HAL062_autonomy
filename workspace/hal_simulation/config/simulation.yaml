@@ -1,12 +1,14 @@
 # HAL062 simulation parameters - one place to tune the simulated world and sensors.
 # Used by:  ros2 launch hal_simulation simulation.launch.py [sim_config:=<path to a copy of this file>]
-#   world:    -> worlds/*.sdf.xacro (processed by simulation.launch.py)
+#   world:    -> worlds/common_world.sdf.xacro (processed by simulation.launch.py)
 #   sensors:  -> hal_description urdf/gazebo_plugins.xacro (xacro arg sim_config)
 # Every key is optional: a missing key falls back to the default in the xacro file.
 # Changes take effect on the next simulation start (no rebuild needed with colcon --symlink-install,
 # otherwise colcon build hal_simulation).
 
 world:
+  # Terrain model (folder in hal_simulation/models): mars_map | flat_terrain | warehouse
+  name: warehouse
   # WGS84 coordinates of the world origin (0,0,0 of the map); the world frame is ENU, so
   # +x = east, +y = north when heading_deg = 0. Used by the GPS (/fix) and the IMU orientation.
   # Example values: Kielce area (ERC) - replace with the target terrain.
@@ -31,7 +33,7 @@ sensors:
     height: 720
     horizontal_fov: 1.75          # [rad], also used by the depth sensor
     near: 0.3                     # [m]
-    far: 100.0                    # [m] far features help VSLAM
+    far: 20.0                    # [m] far features help VSLAM
 
   # ZED depth (rendered, ideal) on the left eye -> left/color/rect/image (rgb8) and
   # depth/depth_registered (32FC1), both at this rate/resolution (nvblox).

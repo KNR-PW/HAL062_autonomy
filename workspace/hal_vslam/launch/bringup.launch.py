@@ -3,7 +3,7 @@
 INFO:
 - One-shot bringup of the HAL062 perception stack on ZED 2i (Isaac ROS 5.0 / ROS 2 Lyrical):
     zed.launch.py          -> camera (depth on), ZED pos. tracking off
-    visual_slam.launch.py  -> cuVSLAM (loaded into the ZED container), anti_teleport_node, odom_manager, base_footprint TF
+    visual_slam.launch.py  -> cuVSLAM (loaded into the ZED container), anti_teleport_node, base_footprint TF
     nvblox.launch.py       -> nvblox + mesh_to_pointcloud (own container)
     rviz2                  -> config/hal_vslam.rviz (rviz:=false to skip)
 
@@ -18,7 +18,7 @@ SIMULATION (simulation:=true):
   ZED frames come from hal_description (simulation:=true, incl. <camera_name>_imu_link).
 - cuVSLAM and anti_teleport_node are not started (visual_slam.launch.py cuvslam:=false): mock_vio, started by
   hal_simulation/simulation.launch.py, publishes TF map -> odom -> base_footprint and
-  /visual_slam/tracking/odometry from the Gazebo ground-truth pose. odom_manager still runs.
+  /visual_slam/tracking/odometry from the Gazebo ground-truth pose.
 - use_sim_time everywhere, no stop-gap base_footprint -> camera TF (the URDF provides it).
 
 ADDITIONAL:
@@ -65,8 +65,7 @@ def generate_launch_description():
                               + [" else '", LaunchConfiguration('publish_base_to_camera_tf'), "'"]),
                           # simulation: no cuVSLAM, mock_vio (hal_simulation) provides TF + odometry
                           'cuvslam': PythonExpression(["'false' if "] + in_sim + [" else 'true'"]),
-                          'enable_anti_teleport': LaunchConfiguration('enable_anti_teleport'),
-                          'enable_odom_manager': LaunchConfiguration('enable_odom_manager')}.items())
+                          'enable_anti_teleport': LaunchConfiguration('enable_anti_teleport')}.items())
 
     nvblox = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(launch_dir, 'nvblox.launch.py')),
@@ -112,10 +111,9 @@ def generate_launch_description():
         DeclareLaunchArgument('nvblox', default_value='true', description='Start nvblox + mesh_to_pointcloud'),
         DeclareLaunchArgument('rviz', default_value='true', description='Start rviz2 with config/hal_vslam.rviz'),
         DeclareLaunchArgument('enable_anti_teleport', default_value='true'),
-        DeclareLaunchArgument('enable_odom_manager', default_value='true'),
         zed,
         visual_slam,
-        nvblox,
+        # nvblox,  # disabled for now (nothing consumes its output)
         rviz,
         DeclareLaunchArgument('aruco', default_value='true', description='Start hal_aruco detector'),
         aruco,

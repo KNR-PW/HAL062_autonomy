@@ -35,6 +35,9 @@ else
 
 
     echo "Starting new container: ${CONTAINER_NAME}"
+    # Nav2 use_realtime_priority (controller_server, SCHED_FIFO 49) is off in hal_navigation nav2_params*.yaml:
+    # the container runs as a non-root user and --privileged does not let it use SCHED_FIFO.
+    # To turn it on, add "--ulimit rtprio=99" to this docker run.
     docker run -it --rm \
         --name "${CONTAINER_NAME}" \
         --runtime nvidia --gpus all \

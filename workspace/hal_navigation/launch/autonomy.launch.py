@@ -8,14 +8,14 @@
 #                                             bridge publishing the ZED / IMU / GPS topics
 #     hal_vslam/bringup.launch.py             ZED (publish_urdf:=false) + cuVSLAM (without the
 #                                             stop-gap base->camera TF) + anti_teleport +
-#                                             odom_manager + nvblox (nvblox:=false to skip)
+#                                             nvblox (nvblox:=false to skip)
 #                                             simulation:=true -> no ZED wrapper, use_sim_time
 #     hal_navigation/navigation.launch.py     Nav2 + planar_tf_broadcaster, after `vslam_delay` s
 # - Not ported yet (were in full_autonomy.launch.py): hal_aruco detector + global_pos_from_aruco,
 #   hal_god detector, GNSS watchdog / gnss_support / navsat_transform. Add them here when those
 #   packages are ported.
 # - The rover only moves when hal_communication wheel_mux relays /cmd_vel. In simulation /cmd_vel
-#   drives the simulated rover directly (simulation.launch.py relay_cmd_vel:=true).
+#   drives the simulated rover directly (bridged to the gz DiffDrive, hal_simulation ros_gz_bridge.yaml).
 # - Every include is a scoped GroupAction: IncludeLaunchDescription does not scope launch
 #   arguments, so e.g. 'rviz': 'false' given to hal_vslam would otherwise also switch off the
 #   Nav2 rviz started later.
@@ -63,7 +63,6 @@ def generate_launch_description():
     gazebo = _include(
         'hal_simulation', 'simulation.launch.py',
         {'headless': LaunchConfiguration('headless'),
-         'relay_cmd_vel': 'true',  # Nav2 /cmd_vel drives the simulated rover (no wheel_mux)
          'rviz': 'false'},
         condition=IfCondition(simulation))
 

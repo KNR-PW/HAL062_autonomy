@@ -8,6 +8,7 @@ Produces:
  - map_2d    (child of map)   : map shifted vertically to match rover footprint z
                                 (roll/pitch eliminated)
  - odom_2d   (child of map)   : odom projected onto the rover footprint plane, yaw only
+                                (stamped like map->robot_frame when map->odom is static)
  - rover_2d  (child of map)   : robot base (footprint) with roll/pitch removed (yaw only)
 
 Parameters (ROS2):
@@ -144,7 +145,12 @@ class PlanarTfBroadcaster(Node):
         (roll_o, pitch_o, yaw_o) = euler_from_quaternion(q_o.x, q_o.y, q_o.z, q_o.w)
 
         t_odom2d = TransformStamped()
-        t_odom2d.header.stamp = trans_source.header.stamp
+        # map -> odom may be static (hal_vslam mock_vio in simulation): its stamp is 0 then, and
+        # an odom_2d stamped 0 on /tf can only be looked up at time 0 -> use map -> robot's stamp.
+        stamp = trans_source.header.stamp
+        if stamp.sec == 0 and stamp.nanosec == 0:
+            stamp = trans_robot.header.stamp
+        t_odom2d.header.stamp = stamp
         t_odom2d.header.frame_id = self.parent_frame
         t_odom2d.child_frame_id = self.odom_2d_frame
 
