@@ -2,3 +2,5 @@
 workspace/isaac_ros-dev/
 docker-colcon-build/
 ros2_docker_ws/
+__pycache__/
+.pytest_cache/

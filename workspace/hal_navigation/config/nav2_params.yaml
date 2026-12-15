@@ -21,7 +21,7 @@ global_costmap:
       trinary_costmap: False
       lethal_cost_threshold: 160
       # plugins: ["obstacle_layer", "inflation_layer"]
-      plugins: ["static_layer", "obstacle_layer", "inflation_layer"]  #just the existance of any sized static layer helps in proper planning.
+      plugins: ["static_layer", "tilt_layer", "inflation_layer"]   # obstacle_layer below = built-in alternative, swap it in here to use it  #just the existance of any sized static layer helps in proper planning.
       #TODO - test how it works after leaving the static area. Could also test very large static map + small rolling viewport
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
@@ -29,6 +29,20 @@ global_costmap:
         subscribe_to_updates: True
 
 
+      tilt_layer:
+        # Old-stack slope/step layer (nav2_tilt_costmap_plugin), ported to Nav2 1.5. Marks cells by terrain
+        # slope (alpha_min..alpha_max deg) and step height (min_height..max_height m) computed from the cloud,
+        # in the costmap frame (z relative to the rover footprint plane via map_2d/odom_2d).
+        plugin: "nav2_tilt_costmap_plugin::TiltLayer"
+        enabled: True
+        alpha_max: 33.0   # max acceptable slope [deg]
+        alpha_min: 10.0
+        z_max_filter: 100000.0
+        max_height: 0.2   # step height [m] treated as lethal
+        min_height: 0.05  # step height [m] below which terrain is free
+        topic: "/zed/zed_node/point_cloud/cloud_registered"   # overridable: navigation.launch.py cloud_topic:=...
+        frame: "map_2d"
+        dh_radius: 2
       obstacle_layer:
         # Live obstacles from the ZED cloud also in the global costmap (the old tilt_layer fed both costmaps);
         # otherwise the planner routes straight through obstacles and only DWB dodges them.
@@ -87,7 +101,7 @@ local_costmap:
       resolution: 0.05
       footprint:  "[ [0.9, 0.5], [0.9, -0.5], [-0.3, -0.5], [-0.3, 0.5] ]"
       footprint_padding: 0.05
-      plugins: ["obstacle_layer", "inflation_layer"]
+      plugins: ["tilt_layer", "inflation_layer"]   # obstacle_layer below = built-in alternative, swap it in here to use it
 
       # nvblox_base_layer:
       #   plugin: "nvblox::nav2::NvbloxCostmapLayer"
@@ -108,6 +122,20 @@ local_costmap:
       #     min_obstacle_height: 0.2
       #     max_obstacle_height: 1.2
 
+      tilt_layer:
+        # Old-stack slope/step layer (nav2_tilt_costmap_plugin), ported to Nav2 1.5. Marks cells by terrain
+        # slope (alpha_min..alpha_max deg) and step height (min_height..max_height m) computed from the cloud,
+        # in the costmap frame (z relative to the rover footprint plane via map_2d/odom_2d).
+        plugin: "nav2_tilt_costmap_plugin::TiltLayer"
+        enabled: True
+        alpha_max: 33.0   # max acceptable slope [deg]
+        alpha_min: 10.0
+        z_max_filter: 100000.0
+        max_height: 0.2   # step height [m] treated as lethal
+        min_height: 0.05  # step height [m] below which terrain is free
+        topic: "/zed/zed_node/point_cloud/cloud_registered"   # overridable: navigation.launch.py cloud_topic:=...
+        frame: "odom_2d"
+        dh_radius: 4
       obstacle_layer:
         # Nav2 built-in ObstacleLayer on the ZED point cloud (replaces the custom tilt layer of the old stack, which is
         # not ported yet - docs/NAV2_DESCRIPTION_PORT_PLAN.md §8.9). Heights are relative to the costmap frame odom_2d,

@@ -72,9 +72,11 @@ def _rewrite_params(params_file, use_sim_time, map_yaml, cloud_topic):
 
     params['map_server']['ros__parameters']['yaml_filename'] = map_yaml
     for costmap in ('local_costmap', 'global_costmap'):
-        layer = params[costmap][costmap]['ros__parameters'].get('obstacle_layer')
-        if layer:
-            layer['cloud']['topic'] = cloud_topic
+        layers = params[costmap][costmap]['ros__parameters']
+        if 'obstacle_layer' in layers:
+            layers['obstacle_layer']['cloud']['topic'] = cloud_topic
+        if 'tilt_layer' in layers:
+            layers['tilt_layer']['topic'] = cloud_topic
 
     out = tempfile.NamedTemporaryFile(mode='w', prefix='hal_nav2_params_', suffix='.yaml',
                                       delete=False)

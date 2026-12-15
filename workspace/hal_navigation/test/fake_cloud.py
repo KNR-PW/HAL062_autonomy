@@ -43,8 +43,9 @@ class FakeCloud(Node):
         self.create_timer(1.0 / self.get_parameter('rate').value, self.publish)
 
     def build_points(self):
-        # flat ground around the start, 10 cm grid, z = 0 (ground plane of the world frame)
-        xs, ys = np.meshgrid(np.arange(-4.0, 10.0, 0.1), np.arange(-5.0, 5.0, 0.1))
+        # flat ground around the start, 5 cm grid (= local costmap resolution, so every cell holds
+        # points: the tilt layer skips cells with unobserved neighbours), z = 0 (ground plane)
+        xs, ys = np.meshgrid(np.arange(-2.0, 8.0, 0.05), np.arange(-3.0, 3.0, 0.05))
         ground = np.stack([xs.ravel(), ys.ravel(), np.zeros(xs.size)], axis=1)
         # box: front face + top, 0..box_size high, centred on y=0
         bx = self.get_parameter('box_x').value

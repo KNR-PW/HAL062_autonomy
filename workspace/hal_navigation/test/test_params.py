@@ -58,13 +58,13 @@ def test_plugin_names_use_double_colon(doc):
             assert '::' in value and '/' not in value, f'{".".join(path)} = {value}'
 
 
-def test_no_custom_costmap_plugins(doc):
+def test_costmap_plugins_known(doc):
+    allowed = ('nav2_costmap_2d::', 'nav2_tilt_costmap_plugin::TiltLayer')
     for cm in ('local_costmap', 'global_costmap'):
         p = params(doc[cm], cm)
         for layer in p['plugins']:
             plugin = p[layer]['plugin']
-            assert plugin.startswith('nav2_costmap_2d::'), \
-                f'{cm}.{layer}: {plugin} (no custom plugins in this port)'
+            assert plugin.startswith(allowed), f'{cm}.{layer}: {plugin}'
 
 
 def test_cmd_vel_is_unstamped_twist(doc):
@@ -106,17 +106,21 @@ def test_odom_topic_consistent(doc):
 def test_costmap_obstacle_sources(doc):
     lc = params(doc['local_costmap'], 'local_costmap')
     gc = params(doc['global_costmap'], 'global_costmap')
-    for cm in (lc, gc):
-        assert 'obstacle_layer' in cm['plugins']
-        cloud = cm['obstacle_layer']['cloud']
-        assert cloud['data_type'] == 'PointCloud2'
-        assert cloud['topic'].startswith('/zed/zed_node/')
-        assert 0 < cloud['min_obstacle_height'] < cloud['max_obstacle_height']
-    assert lc['obstacle_layer']['cloud']['topic'] == gc['obstacle_layer']['cloud']['topic']
-    local_cloud = lc['obstacle_layer']['cloud']
-    assert local_cloud['obstacle_max_range'] <= 2 * max(lc['width'], lc['height'])
-    # plugin order: static map first, live obstacles on top, inflation last
-    assert gc['plugins'] == ['static_layer', 'obstacle_layer', 'inflation_layer']
+    topics = set()
+    for cm, frame, in ((lc, 'odom_2d'), (gc, 'map_2d')):
+        assert 'tilt_layer' in cm['plugins'], 'tilt_layer (ported plugin) is the obstacle source'
+        tilt = cm['tilt_layer']
+        assert tilt['plugin'] == 'nav2_tilt_costmap_plugin::TiltLayer'
+        assert tilt['frame'] == frame, 'tilt layer must work in the costmap global frame'
+        assert 0 < tilt['alpha_min'] < tilt['alpha_max']
+        assert 0 < tilt['min_height'] < tilt['max_height']
+        topics.add(tilt['topic'])
+        # the built-in ObstacleLayer stays configured as a drop-in alternative on the same cloud
+        assert cm['obstacle_layer']['plugin'] == 'nav2_costmap_2d::ObstacleLayer'
+        topics.add(cm['obstacle_layer']['cloud']['topic'])
+    assert len(topics) == 1 and next(iter(topics)).startswith('/zed/zed_node/'), topics
+    assert gc['plugins'] == ['static_layer', 'tilt_layer', 'inflation_layer']
+    assert lc['plugins'] == ['tilt_layer', 'inflation_layer']
 
 
 def test_speed_limits_consistent(doc):

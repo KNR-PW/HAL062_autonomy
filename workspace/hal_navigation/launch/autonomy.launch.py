@@ -15,7 +15,8 @@
 #   hal_god detector, GNSS watchdog / gnss_support / navsat_transform. Add them here when those
 #   packages are ported.
 # - The rover only moves when hal_communication wheel_mux relays /cmd_vel. In simulation /cmd_vel
-#   drives the simulated rover directly (bridged to the gz DiffDrive, hal_simulation ros_gz_bridge.yaml).
+#   drives the simulated rover directly (bridged to the gz DiffDrive,
+#   hal_simulation ros_gz_bridge.yaml).
 # - Every include is a scoped GroupAction: IncludeLaunchDescription does not scope launch
 #   arguments, so e.g. 'rviz': 'false' given to hal_vslam would otherwise also switch off the
 #   Nav2 rviz started later.
