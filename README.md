@@ -37,6 +37,14 @@ cd /root/workspace
 colcon build
 source install/setup.bash
 ```
+**Tests** (no hardware needed; `hal_navigation` runs the whole Nav2 stack with a fake robot, `nav2_tilt_costmap_plugin`
+checks the slope/step costmap layer on a synthetic point cloud):
+```bash
+colcon test --packages-select hal_description nav2_tilt_costmap_plugin hal_navigation && colcon test-result --verbose
+```
+Nav2 costmaps use the ported `nav2_tilt_costmap_plugin` (`tilt_layer`, slope + step cost from the ZED point cloud) in both
+costmaps, as the old stack did; the built-in `ObstacleLayer` stays configured in `config/nav2_params.yaml` as a drop-in
+alternative (swap it into the `plugins` lists). Details: `docs/NAV2_DESCRIPTION_PORT_PLAN.md` §3.2 and §8.9.
 
 ## Use Guide
 ### Simulation

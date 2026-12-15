@@ -221,17 +221,36 @@ Checks:
    old 6 cm / axis-convention error.
 8. **Odometry topic**: keep `/visual_slam/tracking/odometry` (30 Hz raw). Nav2 only reads it for velocity (bt_navigator stuck
    detection; velocity_smoother is OPEN_LOOP). `/odom_manager/odometry` is a 10 Hz held copy meant for the reset/re-seed switch.
-9. **No custom costmap plugins in this port** (user, 2026-11-11): `nav2_tilt_costmap_plugin` is **not** ported now. Base Nav2 only:
-   - global costmap: `static_layer` + `obstacle_layer` + `inflation_layer` (first version had no obstacle layer here and the
-     planner routed straight through live obstacles - seen in rviz with the fake box; fixed 2026-11-11)
-   - local costmap: built-in `nav2_costmap_2d::ObstacleLayer` on the ZED point cloud (the commented-out `mesh_layer` block of the
-     old config: `/zed/zed_node/point_cloud/cloud_registered`, `min_obstacle_height: 0.2`, `max_obstacle_height: 1.2`, marking +
-     clearing, raytrace/obstacle range 1000 m is excessive for a 16x16 m rolling window -> use 10 m) + `inflation_layer`
+9. **Costmap obstacle source.** 2026-11-11: no custom plugins, built-in `ObstacleLayer` on the ZED cloud in both costmaps.
+   **2026-12-15 (user): `nav2_tilt_costmap_plugin` ported after all** (`workspace/nav2_tilt_costmap_plugin`, branch
+   `tilt-layer-port` from origin/main). Config is back to the old-stack layer sets:
+   - global costmap: `static_layer` + `tilt_layer` (frame `map_2d`, `dh_radius` 2) + `inflation_layer`
+   - local costmap: `tilt_layer` (frame `odom_2d`, `dh_radius` 4) + `inflation_layer`
+   - the `obstacle_layer` blocks stay in the yaml as a drop-in alternative (not in `plugins`; swap it in to use it);
+     `navigation.launch.py cloud_topic:=` rewrites both `tilt_layer.topic` and `obstacle_layer.cloud.topic`.
+   - plugin port = §3.2 fixes: `create_subscription(topic, callback, qos)` order, `nav2::Subscription/Publisher` types,
+     C++17, `tf2_ros/*.hpp` headers, `nvblox_msgs` dependency dropped (never used), `nav_msgs` added, and
+     `activate()/deactivate()` overrides calling `on_activate()` on the debug publisher (Nav2 1.5 node publishers are
+     lifecycle publishers: without it "Trying to publish ... but the publisher is not activated" on every cloud).
+     Own launch test `test/test_tilt_layer.py` (T2, green 2026-12-15: flat ground free, 0.3 m step lethal across the
+     width, 20 deg ramp intermediate cost; standalone `nav2_costmap_2d` node publishes `/costmap`, not `/costmap/costmap`).
    - `planar_tf_broadcaster.py` stays: obstacle heights are relative to the costmap frame's z, so `odom_2d` (z = footprint z)
      is what makes 0.2–1.2 m mean "above the ground under the rover"; `hal_automata` also needs `map_2d`/`rover_2d`.
    - §3.2 (tilt plugin compile fix) and test T2 are kept as a later phase.
 
 ## 9. Order of work / progress
+
+Progress 2026-12-15 (branch `tilt-layer-port` from origin/main, image rebuilt from main's Dockerfile = 23.2 GB,
+backup tag `hal062_autonomy:pre-main-20261215`):
+- [x] `nav2_tilt_costmap_plugin` ported (§8.9) and both costmaps switched back to `tilt_layer`; `obstacle_layer` parked.
+- [x] Verification in the new image: full workspace builds (8 packages incl. hal_aruco, hal_communication, hal_simulation);
+      **81 tests, all functional tests green** (hal_description 12 URDF + 3 launch, plugin 2, hal_navigation 22 params +
+      5 launch incl. fake box marked lethal through the tilt layer and NavigateToPose succeeded). Headless simulation
+      smoke (`autonomy.launch.py simulation:=true headless:=true`): Gazebo + mock_vio + Nav2 active, odometry 50 Hz,
+      local costmap 3.9 Hz.
+- [ ] T4 on the rover with the tilt layer (no ZED attached on 2026-12-15).
+- Test-fixture lesson: `fake_cloud.py` ground must be sampled at the local costmap resolution (5 cm); with 10 cm
+  spacing half the cells have no points and the tilt layer skips them as unobserved edges.
 
 Progress 2026-11-11:
 - [x] 1. `hal_description` written (urdf with ZED macro, 7 meshes, `description.launch.py`, rviz) + hal_vslam `zed.launch.py`
