@@ -7,7 +7,7 @@
 # otherwise colcon build hal_simulation).
 
 world:
-  # Terrain model (folder in hal_simulation/models): mars_map | flat_terrain | warehouse
+  # Terrain model (folder in hal_simulation/models): mars_map | flat_terrain | warehouse | hilly_terrain
   name: warehouse
   # WGS84 coordinates of the world origin (0,0,0 of the map); the world frame is ENU, so
   # +x = east, +y = north when heading_deg = 0. Used by the GPS (/fix) and the IMU orientation.
