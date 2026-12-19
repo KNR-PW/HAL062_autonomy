@@ -15,7 +15,7 @@
 # USAGE:
 #     ros2 launch hal_description description.launch.py
 #     ros2 launch hal_vslam zed.launch.py publish_urdf:=false   # no second URDF/TF tree from ZED
-#     ros2 launch hal_vslam visual_slam.launch.py publish_base_to_camera_tf:=false
+#     ros2 launch hal_vslam visual_slam.launch.py
 #
 # TEMPORARY: the zed_wrapper macro uses file://<zed_msgs>/meshes/<model>.stl as the ZED visual and
 # collision, but the apt zed_msgs in the image ships no meshes (Gazebo errors, nothing in rviz).

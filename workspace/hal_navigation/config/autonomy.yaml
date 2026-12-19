@@ -1,0 +1,15 @@
+# HAL-062 autonomy.launch.py defaults. Every key can be overridden on the command line with key:=value,
+# e.g. ros2 launch hal_navigation autonomy.launch.py simulation:=true use_mock_vio:=true
+# Changes take effect on the next start (no rebuild needed with colcon --symlink-install,
+# otherwise colcon build hal_navigation).
+
+simulation: false
+headless: false         # simulation only param
+use_mock_vio: true     # true: hal_vslam bringup starts mock_vio instead of cuVSLAM (simulation only)
+camera_name: zed
+nvblox: false
+vslam_delay: 10.0 
+location: blank_large   # blank | blank_large | erc | mel
+params_file: nav2_params.yaml   # relative path: from hal_navigation/config
+cloud_topic: /zed/zed_node/point_cloud/cloud_registered
+rviz: true

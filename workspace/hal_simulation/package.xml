@@ -14,8 +14,6 @@
   <exec_depend>hal_description</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>xacro</exec_depend>
-  <!-- mock_vio: cuVSLAM stand-in started by simulation.launch.py -->
-  <exec_depend>hal_vslam</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

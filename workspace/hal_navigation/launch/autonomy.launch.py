@@ -6,10 +6,10 @@
 #       or, with simulation:=true,
 #     hal_simulation/simulation.launch.py     Gazebo + robot (same URDF, simulation variant) +
 #                                             bridge publishing the ZED / IMU / GPS topics
-#     hal_vslam/bringup.launch.py             ZED (publish_urdf:=false) + cuVSLAM (without the
-#                                             stop-gap base->camera TF) + anti_teleport +
+#     hal_vslam/bringup.launch.py             ZED (publish_urdf:=false) + cuVSLAM + anti_teleport +
 #                                             nvblox (nvblox:=false to skip)
 #                                             simulation:=true -> no ZED wrapper, use_sim_time
+#                                             use_mock_vio:=true -> mock_vio instead of cuVSLAM
 #     hal_navigation/navigation.launch.py     Nav2 + planar_tf_broadcaster, after `vslam_delay` s
 # - Not ported yet (were in full_autonomy.launch.py): hal_aruco detector + global_pos_from_aruco,
 #   hal_god detector, GNSS watchdog / gnss_support / navsat_transform. Add them here when those
@@ -21,14 +21,15 @@
 #   arguments, so e.g. 'rviz': 'false' given to hal_vslam would otherwise also switch off the
 #   Nav2 rviz started later.
 #
-# ARGUMENTS:
-# - simulation (false): true = start hal_simulation (Gazebo) instead of the bare description,
+# ARGUMENTS (defaults: config/autonomy.yaml, command line overrides them):
+# - simulation: true = start hal_simulation (Gazebo) instead of the bare description,
 #   run hal_vslam / Nav2 on the simulated sensors with use_sim_time
-# - headless (false): simulation only, Gazebo without GUI
-# - location (blank_large), params_file, cloud_topic -> navigation.launch.py
-# - camera_name (zed), nvblox (true), rviz (true) -> hal_vslam bringup / rviz of hal_navigation
-# - vslam (true): false = do not start hal_vslam (description + Nav2 only, e.g. with fake odometry)
-# - vslam_delay (10.0): seconds between hal_vslam bringup and Nav2 start
+# - use_mock_vio: simulation only, hal_vslam bringup starts mock_vio instead of cuVSLAM
+# - headless: simulation only, Gazebo without GUI
+# - location, params_file, cloud_topic -> navigation.launch.py
+#   (relative params_file: from hal_navigation/config)
+# - camera_name, nvblox, rviz -> hal_vslam bringup / rviz of hal_navigation
+# - vslam_delay: seconds between hal_vslam bringup and Nav2 start
 
 import os
 
@@ -39,6 +40,7 @@ from launch.actions import (DeclareLaunchArgument, GroupAction, IncludeLaunchDes
 from launch.conditions import IfCondition, UnlessCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
+import yaml
 
 
 def _launch(pkg, name):
@@ -53,7 +55,19 @@ def _include(pkg, name, arguments, condition=None):
         scoped=True, condition=condition)
 
 
+def _defaults():
+    """Argument defaults from config/autonomy.yaml, as launch strings."""
+    config_dir = os.path.join(get_package_share_directory('hal_navigation'), 'config')
+    with open(os.path.join(config_dir, 'autonomy.yaml')) as f:
+        config = yaml.safe_load(f)
+    # YAML true/false -> 'true'/'false'
+    defaults = {k: str(v).lower() if isinstance(v, bool) else str(v) for k, v in config.items()}
+    defaults['params_file'] = os.path.join(config_dir, defaults['params_file'])
+    return defaults
+
+
 def generate_launch_description():
+    d = _defaults()
     simulation = LaunchConfiguration('simulation')
 
     description = _include(
@@ -71,11 +85,10 @@ def generate_launch_description():
         'hal_vslam', 'bringup.launch.py',
         {'camera_name': LaunchConfiguration('camera_name'),
          'simulation': simulation,
+         'use_mock_vio': LaunchConfiguration('use_mock_vio'),
          'publish_urdf': 'false',
-         'publish_base_to_camera_tf': 'false',
          'nvblox': LaunchConfiguration('nvblox'),
-         'rviz': 'false'},
-        condition=IfCondition(LaunchConfiguration('vslam')))
+         'rviz': 'false'})
 
     navigation = _include(
         'hal_navigation', 'navigation.launch.py',
@@ -86,23 +99,22 @@ def generate_launch_description():
          'rviz': LaunchConfiguration('rviz')})
 
     return LaunchDescription([
-        DeclareLaunchArgument('simulation', default_value='false',
+        DeclareLaunchArgument('simulation', default_value=d['simulation'],
                               description='true: Gazebo simulation (hal_simulation) instead of '
                                           'the rover; whole stack with use_sim_time'),
-        DeclareLaunchArgument('headless', default_value='false',
+        DeclareLaunchArgument('use_mock_vio', default_value=d['use_mock_vio'],
+                              description='Simulation only: mock_vio (Gazebo ground truth) instead of '
+                                          'cuVSLAM'),
+        DeclareLaunchArgument('headless', default_value=d['headless'],
                               description='Simulation only: Gazebo server without the GUI'),
-        DeclareLaunchArgument('location', default_value='blank_large'),
-        DeclareLaunchArgument('params_file', default_value=os.path.join(
-            get_package_share_directory('hal_navigation'), 'config', 'nav2_params.yaml')),
-        DeclareLaunchArgument('cloud_topic',
-                              default_value='/zed/zed_node/point_cloud/cloud_registered'),
-        DeclareLaunchArgument('camera_name', default_value='zed'),
-        DeclareLaunchArgument('nvblox', default_value='true'),
-        DeclareLaunchArgument('vslam', default_value='true',
-                              description='Start hal_vslam bringup (ZED + cuVSLAM [+ nvblox])'),
-        DeclareLaunchArgument('vslam_delay', default_value='10.0',
+        DeclareLaunchArgument('location', default_value=d['location']),
+        DeclareLaunchArgument('params_file', default_value=d['params_file']),
+        DeclareLaunchArgument('cloud_topic', default_value=d['cloud_topic']),
+        DeclareLaunchArgument('camera_name', default_value=d['camera_name']),
+        DeclareLaunchArgument('nvblox', default_value=d['nvblox']),
+        DeclareLaunchArgument('vslam_delay', default_value=d['vslam_delay'],
                               description='Seconds to wait after hal_vslam before starting Nav2'),
-        DeclareLaunchArgument('rviz', default_value='true'),
+        DeclareLaunchArgument('rviz', default_value=d['rviz']),
         description,
         gazebo,
         vslam,

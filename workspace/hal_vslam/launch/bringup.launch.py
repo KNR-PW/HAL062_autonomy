@@ -12,14 +12,15 @@ USAGE (inside the container, after colcon build + source):
     ros2 launch hal_vslam bringup.launch.py nvblox:=false        # VSLAM only (still with depth on; see zed.launch.py override_config)
     ros2 launch hal_vslam bringup.launch.py rviz:=false
     ros2 launch hal_vslam bringup.launch.py simulation:=true                # on hal_simulation (no ZED wrapper)
+    ros2 launch hal_vslam bringup.launch.py simulation:=true use_mock_vio:=true  # mock_vio instead of cuVSLAM
 
 SIMULATION (simulation:=true):
 - zed.launch.py is not started: hal_simulation publishes the same /<camera_name>/zed_node/... topics and the
   ZED frames come from hal_description (simulation:=true, incl. <camera_name>_imu_link).
-- cuVSLAM and anti_teleport_node are not started (visual_slam.launch.py cuvslam:=false): mock_vio, started by
-  hal_simulation/simulation.launch.py, publishes TF map -> odom -> base_footprint and
-  /visual_slam/tracking/odometry from the Gazebo ground-truth pose.
-- use_sim_time everywhere, no stop-gap base_footprint -> camera TF (the URDF provides it).
+- use_mock_vio:=true: mock_vio is started instead of visual_slam.launch.py (cuVSLAM + anti_teleport_node). It
+  publishes TF map -> odom -> base_footprint and /visual_slam/tracking/odometry from the Gazebo ground-truth pose
+  (/sim/ground_truth/odometry, hal_simulation bridge), so it only works on the simulation.
+- use_sim_time everywhere.
 
 ADDITIONAL:
 - Close ZED Studio on the host first.
@@ -42,7 +43,6 @@ def generate_launch_description():
     launch_dir = os.path.join(share, 'launch')
     camera_name = LaunchConfiguration('camera_name')
     simulation = LaunchConfiguration('simulation')
-    # 'true'/'false' -> python bool expression helper
     in_sim = ["'", simulation, "'.lower() == 'true'"]
 
     zed = IncludeLaunchDescription(
@@ -59,19 +59,22 @@ def generate_launch_description():
                           # no ZED container in simulation -> own container
                           'standalone': PythonExpression(
                               ["'true' if "] + in_sim + [" else '", LaunchConfiguration('standalone'), "'"]),
-                          # the simulation URDF always provides base_footprint -> camera
-                          'publish_base_to_camera_tf': PythonExpression(
-                              ["'false' if "] + in_sim
-                              + [" else '", LaunchConfiguration('publish_base_to_camera_tf'), "'"]),
-                          # simulation: no cuVSLAM, mock_vio (hal_simulation) provides TF + odometry
-                          'cuvslam': PythonExpression(["'false' if "] + in_sim + [" else 'true'"]),
-                          'enable_anti_teleport': LaunchConfiguration('enable_anti_teleport')}.items())
+                          'enable_anti_teleport': LaunchConfiguration('enable_anti_teleport')}.items(),
+        condition=UnlessCondition(LaunchConfiguration('use_mock_vio')))
 
-    nvblox = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(launch_dir, 'nvblox.launch.py')),
-        launch_arguments={'camera_name': camera_name,
-                          'use_sim_time': simulation}.items(),
-        condition=IfCondition(LaunchConfiguration('nvblox')))
+    mock_vio = Node(
+        package='hal_vslam',
+        executable='mock_vio',
+        name='mock_vio',
+        parameters=[{'use_sim_time': simulation}],
+        condition=IfCondition(LaunchConfiguration('use_mock_vio')),
+        output='screen')
+
+    # nvblox = IncludeLaunchDescription(
+    #     PythonLaunchDescriptionSource(os.path.join(launch_dir, 'nvblox.launch.py')),
+    #     launch_arguments={'camera_name': camera_name,
+    #                       'use_sim_time': simulation}.items(),
+    #     condition=IfCondition(LaunchConfiguration('nvblox')))
 
     rviz = Node(
         package='rviz2',
@@ -104,15 +107,15 @@ def generate_launch_description():
                               description='ZED wrapper publishes its own URDF/TF (false when hal_description runs)'),
         DeclareLaunchArgument('standalone', default_value='false',
                               description='cuVSLAM in its own container (forced true in simulation)'),
-        DeclareLaunchArgument('publish_base_to_camera_tf', default_value='true',
-                              description='Stop-gap static base_footprint -> camera TF (false when hal_description '
-                                          'runs; forced false in simulation)'),
+        DeclareLaunchArgument('use_mock_vio', default_value='false',
+                              description='Start mock_vio (Gazebo ground truth, simulation only) instead of cuVSLAM'),
         DeclareLaunchArgument('svo_path', default_value='live'),
         DeclareLaunchArgument('nvblox', default_value='true', description='Start nvblox + mesh_to_pointcloud'),
         DeclareLaunchArgument('rviz', default_value='true', description='Start rviz2 with config/hal_vslam.rviz'),
         DeclareLaunchArgument('enable_anti_teleport', default_value='true'),
         zed,
         visual_slam,
+        mock_vio,
         # nvblox,  # disabled for now (nothing consumes its output)
         rviz,
         DeclareLaunchArgument('aruco', default_value='true', description='Start hal_aruco detector'),

@@ -34,8 +34,8 @@ ADDITIONAL:
   zed.launch.py) with intra-process comms. Measured on RTX 4070 Ti @ 1280x720x30fps: separate container = ~170 frame
   jitter warnings / 40 s and odometry ~23 Hz (DDS drops); same container + IPC = ~4 warnings and 30 Hz.
   standalone:=true restores the old behaviour (own component container).
-- base_footprint does not exist in TF yet (hal_description is empty) -> this launch publishes a static
-  base_footprint -> <camera_name>_camera_link TF (disable with publish_base_to_camera_tf:=false once a URDF provides it).
+- base_footprint -> <camera_name>_camera_link comes from the URDF (hal_description, or hal_simulation in
+  simulation): run it alongside this launch.
 """
 
 
@@ -117,21 +117,6 @@ def generate_launch_description():
         output='screen'
     )
 
-    "Temporary robot TF: base_footprint -> camera (until hal_description provides a URDF)"
-    base_to_camera_tf = Node(
-        package='tf2_ros',
-        executable='static_transform_publisher',
-        name='base_footprint_to_camera_tf',
-        arguments=['--x', LaunchConfiguration('camera_x'),
-                   '--y', LaunchConfiguration('camera_y'),
-                   '--z', LaunchConfiguration('camera_z'),
-                   '--frame-id', 'base_footprint',
-                   '--child-frame-id', [camera_name, '_camera_link']],
-        parameters=[{'use_sim_time': use_sim_time}],
-        condition=IfCondition(LaunchConfiguration('publish_base_to_camera_tf')),
-        output='screen'
-    )
-
     "Teleportation solution v1.0"
     anti_teleport_node = Node(
         package='hal_vslam',
@@ -180,19 +165,10 @@ def generate_launch_description():
             description='Whether to publish the odom to base_footprint transform'
         ),
         DeclareLaunchArgument(
-            'publish_base_to_camera_tf',
-            default_value='true',
-            description='Publish static base_footprint -> <camera_name>_camera_link TF (set false when a URDF provides it)'
-        ),
-        DeclareLaunchArgument('camera_x', default_value='0.0', description='Camera offset from base_footprint [m]'),
-        DeclareLaunchArgument('camera_y', default_value='0.0', description='Camera offset from base_footprint [m]'),
-        DeclareLaunchArgument('camera_z', default_value='0.0', description='Camera offset from base_footprint [m]'),
-        DeclareLaunchArgument(
             'enable_anti_teleport',
             default_value='true',
             description='Start anti_teleport_node watchdog'
         ),
-        base_to_camera_tf,
         anti_teleport_node,
         load_into_zed_container,
         visual_slam_launch_container

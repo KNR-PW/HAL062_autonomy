@@ -3,7 +3,6 @@ import tempfile
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction,
                             SetLaunchConfiguration)
-from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
@@ -134,13 +133,6 @@ def generate_launch_description():
             'rviz', default_value='false',
             description='Start RViz (hal_description/rviz/description.rviz) with the robot',
         ),
-        DeclareLaunchArgument(
-            'mock_vio', default_value='true',
-            description='Start hal_vslam mock_vio: TF map->odom->base_footprint and '
-                        '/visual_slam/tracking/odometry from the Gazebo ground-truth pose '
-                        '(stand-in for cuVSLAM)',
-        ),
-
         OpaqueFunction(function=launch_gazebo),
 
         # ROS <-> Gazebo topic bridge, topics listed in config/ros_gz_bridge.yaml
@@ -149,17 +141,6 @@ def generate_launch_description():
             executable='parameter_bridge',
             name='ros_gz_bridge',
             parameters=[{'config_file': LaunchConfiguration('bridge_config')}],
-            output='screen',
-        ),
-
-        # cuVSLAM stand-in: ground-truth pose (/sim/ground_truth/odometry from the bridge) ->
-        # TF map->odom (static identity), odom->base_footprint + /visual_slam/tracking/odometry
-        Node(
-            package='hal_vslam',
-            executable='mock_vio',
-            name='mock_vio',
-            parameters=[{'use_sim_time': True}],
-            condition=IfCondition(LaunchConfiguration('mock_vio')),
             output='screen',
         ),
     ])
