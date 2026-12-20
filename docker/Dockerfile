@@ -84,7 +84,15 @@ RUN apt-get update -y \
     && ROS_UPGRADABLE="$(apt list --upgradable 2>/dev/null | grep -o '^ros-lyrical-[^/]*' || true)" \
     && if [ -n "${ROS_UPGRADABLE}" ]; then apt-get install -y --only-upgrade ${ROS_UPGRADABLE}; fi \
     && rm -rf /var/lib/apt/lists/*
+
+
+WORKDIR /opt
+RUN git clone -b humble https://github.com/BehaviorTree/BehaviorTree.ROS2.git
+RUN cd BehaviorTree.ROS2 && source /opt/ros/${ROS_DISTRO}/setup.sh && colcon build
+RUN echo 'source /opt/BehaviorTree.ROS2/install/setup.bash' >> /etc/bash.bashrc
     
+
+WORKDIR ${HAL062_WS}c
 COPY ./docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 

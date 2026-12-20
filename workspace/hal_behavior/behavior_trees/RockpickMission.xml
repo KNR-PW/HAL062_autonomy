@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root BTCPP_format="4"
+      BTCPP_version="4.10">
+  <BehaviorTree ID="CenteringBeforePickup">
+    <RetryUntilSuccessful num_attempts="4">
+      <Sequence>
+        <Fallback>
+          <IsSideCameraRockpickDetectionActivated/>
+          <ActivateSideCameraRockpickDetection/>
+        </Fallback>
+        <IfThenElse>
+          <Inverter>
+            <IsRockpickInPickupRange/>
+          </Inverter>
+          <Fallback>
+            <RetryUntilSuccessful num_attempts="10">
+              <Sequence>
+                <GoSlowForward/>
+                <Sleep msec="1000"/>
+                <StopRover/>
+                <IsRockpickInPickupRange/>
+              </Sequence>
+            </RetryUntilSuccessful>
+            <Sequence>
+              <GoSlowBackward/>
+              <Sleep msec="5000"/>
+              <StopRover/>
+              <AlwaysFailure/>
+            </Sequence>
+          </Fallback>
+          <AlwaysSuccess/>
+        </IfThenElse>
+        <Sequence>
+          <StopRover/>
+          <Sleep msec="2000"/>
+          <CenterHandlingDevice/>
+          <HomeDevice/>
+        </Sequence>
+      </Sequence>
+    </RetryUntilSuccessful>
+  </BehaviorTree>
+
+  <BehaviorTree ID="DockForPickup">
+    <RetryUntilSuccessful num_attempts="4">
+      <Sequence>
+        <GoSlowBackward/>
+        <Sleep msec="4000"/>
+        <StopRover/>
+        <GoToPose name="pose=mean_rockpick_pose - docking_space"/>
+      </Sequence>
+    </RetryUntilSuccessful>
+  </BehaviorTree>
+
+  <BehaviorTree ID="MainTree">
+    <RetryUntilSuccessful num_attempts="4">
+      <Sequence>
+        <SubTree ID="SearchForRockpick"/>
+        <SubTree ID="DockForPickup"/>
+        <SubTree ID="CenteringBeforePickup"/>
+        <SubTree ID="Pickup"/>
+        <SubTree ID="ReturnToAstronaut"/>
+      </Sequence>
+    </RetryUntilSuccessful>
+  </BehaviorTree>
+
+  <BehaviorTree ID="Pickup">
+    <RetryUntilSuccessful num_attempts="4">
+      <Sequence>
+        <HomeDevice/>
+        <Fallback name="GripperState">
+          <IsGriperOpen/>
+          <OpenGripper/>
+        </Fallback>
+        <LowerDevice/>
+        <RetryUntilSuccessful num_attempts="2">
+          <Fallback name="GripperState">
+            <Inverter>
+              <IsGriperOpen/>
+            </Inverter>
+            <CloseGripper/>
+          </Fallback>
+        </RetryUntilSuccessful>
+        <HomeDevice/>
+        <IsRockpickHandled/>
+      </Sequence>
+    </RetryUntilSuccessful>
+  </BehaviorTree>
+
+  <BehaviorTree ID="ReturnToAstronaut">
+    <Sequence>
+      <ReactiveSequence>
+        <IsRockpickHandled/>
+        <SaveMemoryRockpickPose/>
+        <RetryUntilSuccessful num_attempts="3">
+          <Fallback>
+            <GoToPose name="pose=astronaut_pose"/>
+            <ForceFailure>
+              <GoToPose name="pose=astronaut_pose - fallback_distance"/>
+            </ForceFailure>
+          </Fallback>
+        </RetryUntilSuccessful>
+      </ReactiveSequence>
+      <Sequence>
+        <LowerDevice/>
+        <OpenGripper/>
+        <HomeDevice/>
+      </Sequence>
+    </Sequence>
+  </BehaviorTree>
+
+  <BehaviorTree ID="SearchForRockpick">
+    <RetryUntilSuccessful num_attempts="4">
+      <Sequence>
+        <Fallback>
+          <IsFrontCameraRockpickDetectorActivated/>
+          <ActivateFrontCameraRockpickDetection/>
+        </Fallback>
+        <Timeout msec="100000">
+          <ReactiveFallback>
+            <IsRockpickPoseDetected/>
+            <KeepRunningUntilFailure>
+              <Sequence>
+                <PickNextSearchPatternPose/>
+                <ForceSuccess>
+                  <GoToPose name="pose=search_pattern_pose"/>
+                </ForceSuccess>
+                <Sleep msec="2000"/>
+              </Sequence>
+            </KeepRunningUntilFailure>
+          </ReactiveFallback>
+        </Timeout>
+        <Sequence>
+          <StopRover/>
+          <EnableMeanRockpickPoseCalculation/>
+          <Sleep msec="3000"/>
+          <DisableMeanRockpickPoseCalculation/>
+        </Sequence>
+      </Sequence>
+    </RetryUntilSuccessful>
+  </BehaviorTree>
+
+  <!-- Description of Node Models (used by Groot) -->
+  <TreeNodesModel>
+    <Action ID="ActivateFrontCameraRockpickDetection"
+            editable="true"/>
+    <Action ID="ActivateSideCameraRockpickDetection"
+            editable="true"/>
+    <Action ID="CenterHandlingDevice"
+            editable="true"/>
+    <Action ID="CloseGripper"
+            editable="true"/>
+    <Action ID="DisableMeanRockpickPoseCalculation"
+            editable="true"/>
+    <Action ID="EnableMeanRockpickPoseCalculation"
+            editable="true"/>
+    <Action ID="GoSlowBackward"
+            editable="true"/>
+    <Action ID="GoSlowForward"
+            editable="true"/>
+    <Action ID="GoToPose"
+            editable="true"/>
+    <Action ID="HomeDevice"
+            editable="true"/>
+    <Action ID="IsFrontCameraRockpickDetectorActivated"
+            editable="true"/>
+    <Action ID="IsGriperOpen"
+            editable="true"/>
+    <Action ID="IsRockpickHandled"
+            editable="true"/>
+    <Action ID="IsRockpickInPickupRange"
+            editable="true"/>
+    <Action ID="IsRockpickPoseDetected"
+            editable="true"/>
+    <Action ID="IsSideCameraRockpickDetectionActivated"
+            editable="true"/>
+    <Action ID="LowerDevice"
+            editable="true"/>
+    <Action ID="OpenGripper"
+            editable="true"/>
+    <Action ID="PickNextSearchPatternPose"
+            editable="true"/>
+    <Action ID="SaveMemoryRockpickPose"
+            editable="true"/>
+    <Action ID="StopRover"
+            editable="true"/>
+  </TreeNodesModel>
+
+</root>
